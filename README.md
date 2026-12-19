@@ -159,6 +159,8 @@ Cara pakai:
 2. Jalankan folder **Auth** dulu. Request login otomatis menyimpan token ke variabel koleksi `token` (Pimpinan) dan `tokenTeknisi`.
 3. Untuk menguji semuanya sekaligus: klik kanan koleksi → **Run collection**. Urutan folder sudah disusun supaya berjalan berurutan, dan data yang dibuat selama pengujian dihapus lagi di akhir, jadi koleksi bisa dijalankan berulang kali.
 
+Satu kombinasi kategori + prioritas hanya boleh punya satu SLA. Karena itu request `Validate SLA - valid (200)`, `1. Add SLA (201)`, dan `8. Add SLA (201)` punya pre-request script yang mencari kombinasi yang belum dipakai (variabel `freeCategoryId` dan `freePriorityId`). SLA sisa dari run yang terhenti di tengah jalan tidak membuat run berikutnya gagal.
+
 Beberapa skenario memakai data seed (SLA id 1 = `SLA-0001`, SLA id 2 = `SLA-0002` yang dipakai laporan). Jika data sudah banyak berubah, jalankan ulang `npm run db:setup`.
 
 Environment bersifat opsional: koleksi sudah membawa nilai default (`baseUrl` = `http://localhost:4000/api/v1` dan akun demo). File environment memuat format Postman (`values`) sekaligus format Bruno/Hoppscotch (`variables`).

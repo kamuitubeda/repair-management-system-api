@@ -54,6 +54,14 @@
     {
       "key": "directSlaId",
       "value": ""
+    },
+    {
+      "key": "freeCategoryId",
+      "value": ""
+    },
+    {
+      "key": "freePriorityId",
+      "value": ""
     }
   ],
   "item": [
@@ -613,7 +621,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"categoryId\": 5,\n  \"priorityId\": 4,\n  \"responseTargetHours\": 1,\n  \"resolutionTargetHours\": 12,\n  \"description\": \"Kebocoran pipa utama\"\n}",
+              "raw": "{\n  \"categoryId\": {{freeCategoryId}},\n  \"priorityId\": {{freePriorityId}},\n  \"responseTargetHours\": 1,\n  \"resolutionTargetHours\": 12,\n  \"description\": \"Kebocoran pipa utama\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -622,6 +630,36 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cari kombinasi kategori & prioritas yang belum punya SLA, agar koleksi bisa dijalankan berulang kali",
+                  "// (aturan bisnis: satu kombinasi kategori + prioritas hanya boleh punya satu SLA).",
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const auth = { key: \"Authorization\", value: \"Bearer \" + pm.variables.get(\"token\") };",
+                  "pm.sendRequest({ url: base + \"/lookups/sla-options\", header: [auth] }, (err, optRes) => {",
+                  "  if (err || optRes.code !== 200) { console.warn(\"Gagal memuat kategori/prioritas\", err || optRes.code); return; }",
+                  "  pm.sendRequest({ url: base + \"/slas?page=1&limit=100\", header: [auth] }, (err2, listRes) => {",
+                  "    if (err2 || listRes.code !== 200) { console.warn(\"Gagal memuat daftar SLA\", err2 || listRes.code); return; }",
+                  "    const { categories, priorities } = optRes.json().data;",
+                  "    const used = new Set(listRes.json().data.map((s) => s.categoryId + \"-\" + s.priorityId));",
+                  "    const cats = categories.map((x) => x.id).sort((a, b) => b - a);",
+                  "    const pris = priorities.map((x) => x.id).sort((a, b) => b - a);",
+                  "    for (const cat of cats) for (const pri of pris) {",
+                  "      if (!used.has(cat + \"-\" + pri)) {",
+                  "        pm.collectionVariables.set(\"freeCategoryId\", cat);",
+                  "        pm.collectionVariables.set(\"freePriorityId\", pri);",
+                  "        return;",
+                  "      }",
+                  "    }",
+                  "    console.warn(\"Semua kombinasi kategori & prioritas sudah punya SLA. Hapus salah satu SLA dulu.\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -748,7 +786,7 @@
             "description": "`code` opsional. Bila kosong atau sudah dipakai, server generate kode baru.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{generatedCode}}\",\n  \"categoryId\": 5,\n  \"priorityId\": 4,\n  \"responseTargetHours\": 1,\n  \"resolutionTargetHours\": 12,\n  \"description\": \"Kebocoran pipa utama / toilet tidak bisa dipakai\"\n}",
+              "raw": "{\n  \"code\": \"{{generatedCode}}\",\n  \"categoryId\": {{freeCategoryId}},\n  \"priorityId\": {{freePriorityId}},\n  \"responseTargetHours\": 1,\n  \"resolutionTargetHours\": 12,\n  \"description\": \"Kebocoran pipa utama / toilet tidak bisa dipakai\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -757,6 +795,36 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cari kombinasi kategori & prioritas yang belum punya SLA, agar koleksi bisa dijalankan berulang kali",
+                  "// (aturan bisnis: satu kombinasi kategori + prioritas hanya boleh punya satu SLA).",
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const auth = { key: \"Authorization\", value: \"Bearer \" + pm.variables.get(\"token\") };",
+                  "pm.sendRequest({ url: base + \"/lookups/sla-options\", header: [auth] }, (err, optRes) => {",
+                  "  if (err || optRes.code !== 200) { console.warn(\"Gagal memuat kategori/prioritas\", err || optRes.code); return; }",
+                  "  pm.sendRequest({ url: base + \"/slas?page=1&limit=100\", header: [auth] }, (err2, listRes) => {",
+                  "    if (err2 || listRes.code !== 200) { console.warn(\"Gagal memuat daftar SLA\", err2 || listRes.code); return; }",
+                  "    const { categories, priorities } = optRes.json().data;",
+                  "    const used = new Set(listRes.json().data.map((s) => s.categoryId + \"-\" + s.priorityId));",
+                  "    const cats = categories.map((x) => x.id).sort((a, b) => b - a);",
+                  "    const pris = priorities.map((x) => x.id).sort((a, b) => b - a);",
+                  "    for (const cat of cats) for (const pri of pris) {",
+                  "      if (!used.has(cat + \"-\" + pri)) {",
+                  "        pm.collectionVariables.set(\"freeCategoryId\", cat);",
+                  "        pm.collectionVariables.set(\"freePriorityId\", pri);",
+                  "        return;",
+                  "      }",
+                  "    }",
+                  "    console.warn(\"Semua kombinasi kategori & prioritas sudah punya SLA. Hapus salah satu SLA dulu.\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1404,7 +1472,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{generatedCode}}\",\n  \"categoryId\": 5,\n  \"priorityId\": 1,\n  \"responseTargetHours\": 24,\n  \"resolutionTargetHours\": 120,\n  \"description\": \"Keran bocor ringan\"\n}",
+              "raw": "{\n  \"code\": \"{{generatedCode}}\",\n  \"categoryId\": {{freeCategoryId}},\n  \"priorityId\": {{freePriorityId}},\n  \"responseTargetHours\": 24,\n  \"resolutionTargetHours\": 120,\n  \"description\": \"Keran bocor ringan\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1413,6 +1481,36 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cari kombinasi kategori & prioritas yang belum punya SLA, agar koleksi bisa dijalankan berulang kali",
+                  "// (aturan bisnis: satu kombinasi kategori + prioritas hanya boleh punya satu SLA).",
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const auth = { key: \"Authorization\", value: \"Bearer \" + pm.variables.get(\"token\") };",
+                  "pm.sendRequest({ url: base + \"/lookups/sla-options\", header: [auth] }, (err, optRes) => {",
+                  "  if (err || optRes.code !== 200) { console.warn(\"Gagal memuat kategori/prioritas\", err || optRes.code); return; }",
+                  "  pm.sendRequest({ url: base + \"/slas?page=1&limit=100\", header: [auth] }, (err2, listRes) => {",
+                  "    if (err2 || listRes.code !== 200) { console.warn(\"Gagal memuat daftar SLA\", err2 || listRes.code); return; }",
+                  "    const { categories, priorities } = optRes.json().data;",
+                  "    const used = new Set(listRes.json().data.map((s) => s.categoryId + \"-\" + s.priorityId));",
+                  "    const cats = categories.map((x) => x.id).sort((a, b) => b - a);",
+                  "    const pris = priorities.map((x) => x.id).sort((a, b) => b - a);",
+                  "    for (const cat of cats) for (const pri of pris) {",
+                  "      if (!used.has(cat + \"-\" + pri)) {",
+                  "        pm.collectionVariables.set(\"freeCategoryId\", cat);",
+                  "        pm.collectionVariables.set(\"freePriorityId\", pri);",
+                  "        return;",
+                  "      }",
+                  "    }",
+                  "    console.warn(\"Semua kombinasi kategori & prioritas sudah punya SLA. Hapus salah satu SLA dulu.\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1488,7 +1586,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"categoryId\": 5,\n  \"priorityId\": 1,\n  \"responseTargetHours\": 12,\n  \"resolutionTargetHours\": 96,\n  \"description\": \"Diperbarui via SLAService\"\n}",
+              "raw": "{\n  \"categoryId\": {{freeCategoryId}},\n  \"priorityId\": {{freePriorityId}},\n  \"responseTargetHours\": 12,\n  \"resolutionTargetHours\": 96,\n  \"description\": \"Diperbarui via SLAService\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
