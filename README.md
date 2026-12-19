@@ -170,16 +170,3 @@ Dari terminal:
 ```bash
 npx newman run postman/RMS-API.postman_collection.json -e postman/RMS.postman_environment.json
 ```
-
-## Mengunggah ke GitHub
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: RMS API + database"
-git branch -M main
-git remote add origin https://github.com/<username>/repair-management-system-api.git
-git push -u origin main
-```
-
-File `.env` dan `node_modules/` sudah diabaikan lewat `.gitignore`.
